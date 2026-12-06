@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Despacito",
+    "genre": "Reggaeton",
+    "duration": 228,
+    "bpm": 89
+  },
+  {
+    "title": "Shape of You",
+    "genre": "Pop",
+    "duration": 233,
+    "bpm": 96
+  },
+  {
+    "title": "Blinding Lights",
+    "genre": "Synthwave",
+    "duration": 200,
+    "bpm": 171
+  },
+  {
+    "title": "Macarena",
+    "genre": "Latin pop",
+    "duration": 252,
+    "bpm": 103
+  },
+  {
+    "title": "Billie Jean",
+    "genre": "Dance-pop",
+    "duration": 294,
+    "bpm": 117
+  },
+  {
+    "title": "Smells Like Teen Spirit",
+    "genre": "Grunge",
+    "duration": 301,
+    "bpm": 117
+  },
+  {
+    "title": "Get Lucky",
+    "genre": "Disco",
+    "duration": 248,
+    "bpm": 116
+  },
+  {
+    "title": "Take On Me",
+    "genre": "Synth-pop",
+    "duration": 225,
+    "bpm": 169
+  },
+  {
+    "title": "Gangnam Style",
+    "genre": "K-pop",
+    "duration": 219,
+    "bpm": 132
+  },
+  {
+    "title": "Bohemian Rhapsody",
+    "genre": "Progressive rock",
+    "duration": 355,
+    "bpm": 72
+  }
+]
