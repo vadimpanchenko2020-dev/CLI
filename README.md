@@ -75,22 +75,22 @@ project/
 
 1. **Фильтрация по жанру и сохранение в стандартный выходной файл (`data/output.json`):**
    ```bash
-   python main.py -i data/input.json --genre "Electronic"
+   python3 main.py -i data/input.json --genre "Electronic"
    ```
 
 2. **Комплексная фильтрация (жанр, длительность, диапазон BPM) с подробным выводом (`-v`) и указанием пути сохранения:**
    ```bash
-   python main.py -i data/input.json -o data/filtered.json --genre "Electronic" --max-seconds 300 --min-bpm 100 --max-bpm 140 -v
+   python3 main.py -i data/input.json -o data/filtered.json --genre "Electronic" --max-seconds 300 --min-bpm 100 --max-bpm 140 -v
    ```
 
 3. **Режим полного анализа (`analyze`) с выводом статистики в консоль и сохранением отчёта:**
    ```bash
-   python main.py -i data/input.json -m analyze --min-bpm 110 -o data/report.json
+   python3 main.py -i data/input.json -m analyze --min-bpm 110 -o data/report.json
    ```
 
 4. **Получение сводной статистики по всему файлу без перезаписи выходных файлов (`stats`):**
    ```bash
-   python main.py -i data/input.json -m stats
+   python3 main.py -i data/input.json -m stats
    ```
 
 ## 6. Коды выхода (Exit Codes)
@@ -109,7 +109,7 @@ project/
 Для запуска модульных и интеграционных тестов выполните команду из корневой директории проекта:
 
 ```bash
-python -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m unittest discover -s tests -v
 ## 8. Отчёт о проверке негативных сценариев
 
 Все негативные сценарии проверены, сообщения об ошибках выводятся в поток `stderr` и дублируются в лог-файл `data/app.log`.
