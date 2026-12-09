@@ -1,3 +1,12 @@
 __pycache__/
 .idea/
 .vscode/
+
+# Logs
+data/app.log
+*.log
+
+# Profiling files
+*.prof
+*.out
+*.stats
