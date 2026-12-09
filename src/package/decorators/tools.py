@@ -1,7 +1,7 @@
 """Модуль добавления функциям обработки треков дополнительные возможности"""
 import functools
 import random
-
+import logging
 def retry(times=3):
     def decorator(func):
         @functools.wraps(func)
@@ -15,11 +15,13 @@ def retry(times=3):
         return wrapper
     return decorator
 
+logging.basicConfig(level="DEBUG")
+
 def log_and_count(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         wrapper.count_calls += 1
-        print(func.__name__, args)
+        logging.debug(func.__name__, args)
         return func(*args, **kwargs)
     wrapper.count_calls = 0
     return wrapper

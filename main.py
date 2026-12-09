@@ -1,7 +1,7 @@
 import argparse
 import json
+import logging
 import sys
-from datetime import datetime
 from pathlib import Path
 
 from src.package.analyzers.analyzer import (
@@ -12,21 +12,14 @@ from src.package.analyzers.analyzer import (
     create_pipeline,
 )
 from src.package.decorators import tools
+from src.package.logger import setup_logging
 
 APP_VERSION = "1.0.0"
 
 
-def write_log(log_path: Path, level: str, message: str) -> None:
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    line = f"[{now}] [{level}] {message}\n"
-    with open(log_path, "a", encoding="utf-8") as f:
-        f.write(line)
-
-
-def load_data(file_path: Path, log_path: Path) -> list:
+def load_data(file_path: Path, log: logging.Logger) -> list:
     if file_path.is_file() and file_path.stat().st_size == 0:
-        write_log(log_path, "WARNING", f"Файл {file_path} пустой. Работаем с пустым списком.")
+        log.warning(f"Файл {file_path} пустой. Работаем с пустым списком.")
         return []
 
     with open(file_path, "r", encoding="utf-8") as f:
@@ -43,7 +36,7 @@ def save_data(file_path: Path, data: list | dict) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def build_filters(args, log_path: Path, use_decorators: bool = False) -> list:
+def build_filters(args, log: logging.Logger, use_decorators: bool = False) -> list:
     filters = []
     genre_fn = tools.create_genre_filter if use_decorators else create_genre_filter
     duration_fn = tools.create_duration_filter if use_decorators else create_duration_filter
@@ -51,25 +44,23 @@ def build_filters(args, log_path: Path, use_decorators: bool = False) -> list:
 
     if args.genre is not None:
         filters.append(genre_fn(args.genre))
-        write_log(log_path, "INFO", f"Добавлен фильтр по жанру: {args.genre}")
+        log.debug(f"Добавлен фильтр по жанру: {args.genre}")
     if args.max_seconds is not None:
         filters.append(duration_fn(args.max_seconds))
-        write_log(log_path, "INFO", f"Добавлен фильтр по длительности: <= {args.max_seconds} сек.")
+        log.debug(f"Добавлен фильтр по длительности: <= {args.max_seconds} сек.")
     if args.min_bpm is not None or args.max_bpm is not None:
         min_b = args.min_bpm if args.min_bpm is not None else 0
         max_b = args.max_bpm if args.max_bpm is not None else 1000
         filters.append(bpm_fn(min_b, max_b))
-        write_log(log_path, "INFO", f"Добавлен фильтр по BPM: {min_b}..{max_b}")
+        log.debug(f"Добавлен фильтр по BPM: {min_b}..{max_b}")
 
     return filters
 
 
-def mode_process(data: list, args, log_path: Path) -> list:
-    filters = build_filters(args, log_path, use_decorators=args.verbose)
+def mode_process(data: list, args, log: logging.Logger) -> list:
+    filters = build_filters(args, log, use_decorators=args.verbose)
     if not filters:
-        msg = "Фильтры не заданы — возвращаю исходные данные"
-        print(msg)
-        write_log(log_path, "INFO", msg)
+        log.debug("Фильтры не заданы — возвращаю исходные данные")
         return data
 
     playlist = Playlist(data)
@@ -77,13 +68,13 @@ def mode_process(data: list, args, log_path: Path) -> list:
     playlist(pipeline)
 
     result = playlist._tracks
-    write_log(log_path, "INFO", f"Применено фильтров: {len(filters)}. Осталось записей: {len(result)}")
+    log.info(f"Применено фильтров: {len(filters)}. Осталось записей: {len(result)}")
 
     if args.verbose:
-        print(f"История фильтров: {playlist.history()}")
+        log.info(f"История фильтров: {playlist.history()}")
         for f in filters:
             if hasattr(f, "count_calls"):
-                print(f"Фильтр {f.__name__} вызван {f.count_calls} раз(а)")
+                log.debug(f"Фильтр {f.__name__} вызван {f.count_calls} раз(а)")
 
     return result
 
@@ -104,10 +95,10 @@ def mode_stats(data: list) -> dict:
     }
 
 
-def mode_analyze(data: list, args, log_path: Path) -> dict:
+def mode_analyze(data: list, args, log: logging.Logger) -> dict:
     args_verbose_backup = args.verbose
     args.verbose = True
-    filtered = mode_process(data, args, log_path)
+    filtered = mode_process(data, args, log)
     args.verbose = args_verbose_backup
 
     return {
@@ -176,32 +167,28 @@ def parse_args():
 def main() -> int:
     args = parse_args()
     log_path = Path("data") / "app.log"
+    log = setup_logging(log_path, verbose=args.verbose)
+
     input_path = Path(args.input)
     output_path = Path(args.output)
 
-    write_log(log_path, "INFO", f"Запуск программы (версия {APP_VERSION})")
-    write_log(log_path, "INFO", f"Аргументы запуска: {vars(args)}")
+    log.debug(f"Запуск программы (версия {APP_VERSION})")
+    log.debug(f"Аргументы запуска: {vars(args)}")
 
     try:
-        data = load_data(input_path, log_path)
-        write_log(log_path, "INFO", f"Загружено записей: {len(data)} из {input_path}")
-        if args.verbose:
-            print(f"Загружено записей: {len(data)} из {input_path}")
+        data = load_data(input_path, log)
+        log.info(f"Загружено записей: {len(data)} из {input_path}")
     except (FileNotFoundError, IsADirectoryError, PermissionError) as e:
-        msg = f"Ошибка чтения файла '{input_path}': {e}"
-        print(msg, file=sys.stderr)
-        write_log(log_path, "ERROR", msg)
+        log.error(f"Ошибка чтения файла '{input_path}': {e}")
         return 1
     except (json.JSONDecodeError, ValueError) as e:
-        msg = f"Ошибка формата данных в '{input_path}': {e}"
-        print(msg, file=sys.stderr)
-        write_log(log_path, "ERROR", msg)
+        log.error(f"Ошибка формата данных в '{input_path}': {e}")
         return 3
 
     if args.mode == "process":
-        result = mode_process(data, args, log_path)
+        result = mode_process(data, args, log)
     elif args.mode == "analyze":
-        result = mode_analyze(data, args, log_path)
+        result = mode_analyze(data, args, log)
         print(json.dumps(result["stats"], ensure_ascii=False, indent=2))
     else:
         result = mode_stats(data)
@@ -210,16 +197,12 @@ def main() -> int:
     if args.mode in ("process", "analyze"):
         try:
             save_data(output_path, result)
-            write_log(log_path, "INFO", f"Результат успешно сохранен в {output_path}")
-            if args.verbose:
-                print(f"Результат сохранен в {output_path}")
+            log.info(f"Результат успешно сохранен в {output_path}")
         except (PermissionError, OSError) as e:
-            msg = f"Ошибка сохранения в '{output_path}': {e}"
-            print(msg, file=sys.stderr)
-            write_log(log_path, "ERROR", msg)
+            log.error(f"Ошибка сохранения в '{output_path}': {e}")
             return 2
 
-    write_log(log_path, "INFO", "Программа успешно завершена (код 0)")
+    log.debug("Программа успешно завершена (код 0)")
     return 0
 
 
